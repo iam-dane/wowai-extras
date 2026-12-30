@@ -550,6 +550,10 @@ end
 
 local function Setup()
 	if state ~= "waiting" or not WorldMapFrame or not WorldMapFrame.GetCanvas then return end
+	if OpenMapAPI == nil then
+		state, reason = "off", "OpenMap isn't installed or enabled, so WoW AI draws its routes itself"
+		return
+	end
 	reason = Missing()
 	if reason then
 		state = "off"

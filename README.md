@@ -1,18 +1,35 @@
 # WoW AI: Extras
 
-A small add-on for World of Warcraft: Forever that shows [WoW AI](https://github.com/chelinho139/wow-ai)'s map routes and pins on [OpenMap](https://github.com/openmap-world/openmap)'s seamless world map. Neither add-on's files are changed.
+A small add-on for World of Warcraft: Forever that adds to [WoW AI](https://github.com/chelinho139/wow-ai):
+
+- **Bags:** put `#bags` in a message to attach what's in your bags.
+- **Map:** with [OpenMap](https://github.com/openmap-world/openmap), WoW AI's routes and pins show on its seamless world map.
+
+No other add-on's files are changed.
+
+## Bags
+
+`/ai #bags what can I delete?` sends your question with a list of what you carry: free slots, and each item's name, count and quality, with quest items marked. `#bag` works too, anywhere in the message, in WoW AI's window as well as the game chat.
+
+- It only reads your bags. It can't move, use, sell or delete anything.
+- Your bags are sent only with a message that says `#bags`. The list is added as the message goes out, and you see it in the chat window below what you typed.
+- Stacks of the same item are counted together. The bank and the keyring aren't included.
+- A message has room for about 2,900 characters. If the list doesn't fit, the items of the highest quality are left out and the list says how many.
+- A long list can leave no room for the game details WoW AI sends along (level, place, quests). If those have changed, WoW AI sends them with a later message.
+
+## Routes on OpenMap
 
 - Routes and pins appear above OpenMap's map, across zone borders.
 - They stay on the map in combat, when OpenMap switches to a map view of its own.
 - Hover a pin for its label; click it to navigate there.
 - `/aimap` and the navigator arrow work as before.
-- When OpenMap is showing Blizzard's own map, WoW AI draws its routes itself.
+- When OpenMap is showing Blizzard's own map, or isn't installed, WoW AI draws its routes itself.
 
 WoW AI 0.6.1 and later draw on OpenMap's map too, but not in combat. This add-on takes over from it there, so routes stay visible in a fight and pins follow a zoom at once.
 
 ## With PathLab
 
-If the PathLab add-on is installed too, it finds the way on foot to the route's current stop, in place of a straight line. WoW AI still decides the stops and their order.
+If the PathLab add-on is installed as well as OpenMap, it finds the way on foot to the route's current stop, in place of a straight line. WoW AI still decides the stops and their order.
 
 - PathLab draws the way on the map and the minimap, by its own settings. In combat this add-on draws it on OpenMap's map.
 - When the navigator moves on to the next stop, so does PathLab.
@@ -31,7 +48,7 @@ WoW AI's navigator arrow still points straight at the stop.
 
 ## Install
 
-You need WoW AI and OpenMap installed and enabled.
+You need WoW AI installed and enabled. OpenMap and PathLab are optional.
 
 1. Copy the `WoWAI_Extras` folder into `World of Warcraft\_forever_\Interface\AddOns`.
 2. Fully quit and restart the game.
@@ -61,10 +78,10 @@ Open the map, then type `/aiopenmap`. It says whether the add-on is on, what it 
 
 ## Development
 
-`npm install`, then `npm test`. The tests run the add-on with WoW AI's real `Map.lua`, read from the default game folder; set `WOWAI_DIR` to a different `WoWAI` folder if yours is elsewhere. The PathLab tests use the real `Way.lua` (its public interface) from the `Pathlab` folder next to it, or from `PATHLAB_DIR`, and are skipped without it. OpenMap, the rest of PathLab and the game itself are simulated.
+`npm install`, then `npm test`. The tests run the add-on with WoW AI's real `Map.lua` and, for `#bags`, `WoWAI.lua`, read from the default game folder; set `WOWAI_DIR` to a different `WoWAI` folder if yours is elsewhere. The PathLab tests use the real `Way.lua` (its public interface) from the `Pathlab` folder next to it, or from `PATHLAB_DIR`, and are skipped without it. OpenMap, the rest of PathLab and the game itself are simulated.
 
 Tested with WoW AI 0.6.0 and 0.6.1. Written against OpenMap v0.8.19.2 (API version 7) and PathLab 3.4.2 (API version 3).
 
 ## License and credits
 
-[MIT](LICENSE). The pin colours and the way pins and lines are drawn come from [WoW AI](https://github.com/chelinho139/wow-ai) by chelinho139, also MIT. [OpenMap](https://github.com/openmap-world/openmap) and PathLab are used through their public interfaces, and PathLab's flight lines are read from its data while the game runs; none of their code or data is included.
+[MIT](LICENSE). The pin colours and the way pins and lines are drawn come from [WoW AI](https://github.com/chelinho139/wow-ai) by chelinho139, also MIT, as is `tests/wowai_stub.lua`, WoW AI's stand-in for the game. [OpenMap](https://github.com/openmap-world/openmap) and PathLab are used through their public interfaces, and PathLab's flight lines are read from its data while the game runs; none of their code or data is included.

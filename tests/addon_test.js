@@ -166,6 +166,23 @@ test('a changed WoW AI or OpenMap: said, and nothing replaced', () => {
   }
 });
 
+test('without OpenMap WoW AI draws its routes itself, PathLab is left alone, and nothing is said', () => {
+  for (const pathlab of [false, true]) {
+    if (pathlab && !WAY) continue;
+    const vm = start({ before: 'OpenMapAPI = nil; WAS = WoWAIMap.Refresh; WoWAI = WoWAI or {}; CONTEXT = function() return "x" end; WoWAI.GameContext = CONTEXT; '
+      + 'if PathlabAPI then local set = PathlabAPI.SetGoal; PathlabAPI.SetGoal = function(...) GOAL_SET = true; return set(...) end end', pathlab });
+    assert.equal(vm.get('WoWAIMap.Refresh == WAS'), 'true');
+    assert.notEqual(vm.get('Pins(1)'), ''); // WoW AI's own overlay
+    assert.equal(vm.get('Overlay(2)'), 'nil');
+    assert.equal(vm.get('WoWAI.GameContext == CONTEXT'), 'true');
+    assert.equal(vm.get('GOAL_SET'), 'nil');
+    assert.doesNotMatch(vm.get('table.concat(STUB.prints, "|")'), /Extras/);
+    vm.run('SlashCmdList.WOWAIOPENMAP("")');
+    assert.match(vm.get('STUB.prints[#STUB.prints]'), /off: OpenMap isn't installed or enabled/);
+    noErrors(vm);
+  }
+});
+
 test('an error while drawing is reported once and gives the map back to WoW AI', () => {
   const vm = start({ before: 'WAS = WoWAIMap.Refresh', open: false });
   vm.run('OpenMapAPI.WorldFromMap = function() error("boom") end; WorldMapFrame:Show(); WorldMapFrame:OnMapChanged()');
