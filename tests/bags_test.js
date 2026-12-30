@@ -1,25 +1,18 @@
-// Runs Bags.lua next to WoW AI's real WoWAI.lua, read from the installed addon (WOWAI_DIR for
-// another copy), so that sending, drafts and waiting for the bridge are the real thing. The game
-// is played by WoW AI's own test stub (wowai_stub.lua), and the bags by BAGS below.
+// Runs Bags.lua next to WoW AI's real WoWAI.lua (see wowai.js), with the bags played by BAGS below.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
 const luaparse = require('luaparse');
-const { lua, lauxlib, lualib, to_luastring, to_jsstring } = require('fengari');
+const wowai = require('./wowai');
+const { ADDON, LIMIT, read, connect, CHAT, sent, outbox, say, clean } = wowai;
 
-const WOWAI = process.env.WOWAI_DIR || 'C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/WoWAI';
-const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/^\uFEFF/, '');
-const BAGS_LUA = read(__dirname, '..', 'WoWAI_Extras', 'Bags.lua');
-const LIMIT = 2900; // Codec.MAX_PAYLOAD - 300
+const BAGS_LUA = read(ADDON, 'Bags.lua');
 
 // C_Container over BAGS[bag] = { size, family, [slot] = { name, count, quality, quest info } }.
 // Any other function of it is an error: this addon only reads.
 const CONTAINER = `
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
-BAGS, ERRORS = { [0] = { size = 16 } }, {}
-function geterrorhandler() return function(e) table.insert(ERRORS, tostring(e)) end end
+BAGS = { [0] = { size = 16 } }
 C_Container = setmetatable({
   GetContainerNumSlots = function(b) return BAGS[b] and BAGS[b].size or 0 end,
   GetContainerNumFreeSlots = function(b) return 0, BAGS[b].family or 0 end,
@@ -30,51 +23,7 @@ C_Container = setmetatable({
   GetContainerItemQuestInfo = function(b, s) return BAGS[b][s][4] or { isQuestItem = false, isActive = false } end,
 }, { __index = function(_, k) error("C_Container." .. k .. " used") end })`;
 
-function start({ connected = true, bags = '', before = '' } = {}) {
-  const L = lauxlib.luaL_newstate();
-  lualib.luaL_openlibs(L);
-  const run = (code, name = 'WoWAI') => {
-    if (lauxlib.luaL_loadstring(L, to_luastring(code)) !== lua.LUA_OK) throw new Error(to_jsstring(lua.lua_tostring(L, -1)));
-    lua.lua_pushstring(L, to_luastring(name));
-    if (lua.lua_pcall(L, 1, 0, 0) !== lua.LUA_OK) throw new Error(to_jsstring(lua.lua_tostring(L, -1)));
-  };
-  const get = (expr) => {
-    run(`RESULT = tostring(${expr})`);
-    lua.lua_getglobal(L, to_luastring('RESULT'));
-    const s = to_jsstring(lua.lua_tostring(L, -1));
-    lua.lua_pop(L, 1);
-    return s;
-  };
-  run(read(__dirname, 'wowai_stub.lua'));
-  run(CONTAINER);
-  for (const f of ['Codec.lua', 'Inbox.lua', 'Skin.lua', 'WoWAI.lua']) run(read(WOWAI, f));
-  run('WoWAI_Inbox = nil'); // the installed one has the player's last replies
-  if (before) run(before);
-  run(BAGS_LUA, 'WoWAI_Extras');
-  run('STUB.FireEvent("ADDON_LOADED", "WoWAI"); STUB.FireEvent("PLAYER_LOGIN")');
-  run(bags);
-  const vm = { run, get };
-  if (connected) {
-    run('STUB.RunTimers()');
-    connect(vm);
-  }
-  return vm;
-}
-function connect(vm) {
-  vm.run('STUB.onLoadAddOn = function() WoWAI_SlotData = { now = time(), cwd = "", replies = {} } end; STUB.now = STUB.now + 6; STUB.Tick()');
-  assert.equal(vm.get('WoWAI.IsConnected()'), 'true');
-}
-const CHAT = 'WoWAIDB.chats[1]';
-// The texts sent so far, as the chat has them.
-const sent = (vm) => {
-  vm.run(`local t = {}; for _, m in ipairs(${CHAT}.history) do if m.role == "user" then t[#t + 1] = m.text end end; SENT = table.concat(t, "\\1")`);
-  const s = vm.get('SENT');
-  return s ? s.split('\x01') : [];
-};
-// What left for the bridge, from the record WoW AI keeps of it.
-const outbox = (vm) => Buffer.from(vm.get('WoWAIDB.outbox.text'), 'hex').toString('utf8');
-const say = (vm, text) => vm.run(`SlashCmdList.WOWAI(${JSON.stringify(text)})`);
-const clean = (vm) => assert.equal(vm.get('table.concat(ERRORS, "|")'), '');
+const start = ({ bags, ...rest } = {}) => wowai.start({ files: ['Bags.lua'], stub: CONTAINER, setup: bags, ...rest });
 
 test('Bags.lua is valid Lua 5.1, and only reads', () => {
   luaparse.parse(BAGS_LUA, { luaVersion: '5.1' });

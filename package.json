@@ -1,9 +1,9 @@
 {
   "name": "wowai-extras",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "license": "MIT",
-  "description": "Extras for WoW AI in WoW: Forever: bag contents in a message, and map routes on OpenMap's seamless world map.",
-  "scripts": { "test": "node --test tests/addon_test.js tests/bags_test.js" },
+  "description": "Extras for WoW AI in WoW: Forever: bag contents and quests done in a message, and map routes on OpenMap's seamless world map.",
+  "scripts": { "test": "node --test tests/addon_test.js tests/bags_test.js tests/quests_test.js tests/history_test.js" },
   "devDependencies": { "fengari": "^0.1.4", "luaparse": "^0.3.1" }
 }

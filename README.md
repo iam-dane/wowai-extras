@@ -3,6 +3,7 @@
 A small add-on for World of Warcraft: Forever that adds to [WoW AI](https://github.com/chelinho139/wow-ai):
 
 - **Bags:** put `#bags` in a message to attach what's in your bags.
+- **Quests:** put `#quests` in a message to attach which of a zone's quests you've done.
 - **Map:** with [OpenMap](https://github.com/openmap-world/openmap), WoW AI's routes and pins show on its seamless world map.
 
 No other add-on's files are changed. `/ai-extras` lists its commands.
@@ -16,6 +17,30 @@ No other add-on's files are changed. `/ai-extras` lists its commands.
 - Stacks of the same item are counted together. The bank and the keyring aren't included.
 - A message has room for about 2,900 characters. If the list doesn't fit, the items of the highest quality are left out and the list says how many.
 - A long list can leave no room for the game details WoW AI sends along (level, place, quests). If those have changed, WoW AI sends them with a later message.
+
+## Quests
+
+`/ai #quests what's left here?` sends your question with the quests of the zone you're in: those done, those not done with their level, and those in your log. `#quest` works too, anywhere in the message.
+
+- `#quests:felwood` is for another zone, `#quests:shaman` or `#quests:cooking` for class and profession quests. Part of a name is enough if only one fits. A message can have more than one.
+- Quests you shift-click into a message with `#quests` are marked done or not done, whatever their zone.
+- The lists need the Quest Completist add-on for the quests' names, levels and zones. Without it only linked quests work.
+- Whether a quest is done comes from the game, not from Quest Completist's ticks: it also ticks quests that another choice has closed. Those are only counted.
+- Quests for another faction, race or class, and quests that can't be had any more, aren't listed as not done. A quest that is listed may still need another one first.
+- If the lists don't fit, what's done is shortened before what isn't, starting with the quests furthest from your level, and the message says how many are missing. With `#bags` in the same message, the bags get the room first.
+- Like a long bag list, long quest lists can leave no room for the game details WoW AI sends along; those follow with a later message.
+
+### Quest history
+
+The agent can also look up any quest you've completed while it answers, without `#quests`, if it may read this add-on's saved file:
+
+`World of Warcraft\_forever_\WTF\Account\<your account>\SavedVariables\WoWAI_Extras.lua`
+
+- `WoWAIExtrasDB.completed["Name on Realm"]` has the IDs of that character's completed quests, as the game counts them. Quest Completist isn't needed.
+- The game writes the file when you `/reload`, log out or exit. IDs of quests completed since then go along with the game details WoW AI sends, so there is no need to `/reload`, except once after installing. With `/wow-ai context off` they aren't sent.
+- The game may not count repeatable and daily quests as completed, or only until they reset.
+- `/ai-extras quests` shows how many quests are completed, and how many of those since the file was written.
+- Tell the agent about the file, for example in the `CLAUDE.md` of the folder it works in, and allow it to read that folder in the bridge's `config.json`.
 
 ## Routes on OpenMap
 
@@ -48,7 +73,7 @@ WoW AI's navigator arrow still points straight at the stop.
 
 ## Install
 
-You need WoW AI installed and enabled. OpenMap and PathLab are optional.
+You need WoW AI installed and enabled. OpenMap, PathLab and Quest Completist are optional.
 
 1. Copy the `WoWAI_Extras` folder into `World of Warcraft\_forever_\Interface\AddOns`.
 2. Fully quit and restart the game.
@@ -78,7 +103,7 @@ Open the map, then type `/ai-extras openmap`. It says whether the add-on is on, 
 
 ## Development
 
-`npm install`, then `npm test`. The tests run the add-on with WoW AI's real `Map.lua` and, for `#bags`, `WoWAI.lua`, read from the default game folder; set `WOWAI_DIR` to a different `WoWAI` folder if yours is elsewhere. The PathLab tests use the real `Way.lua` (its public interface) from the `Pathlab` folder next to it, or from `PATHLAB_DIR`, and are skipped without it. OpenMap, the rest of PathLab and the game itself are simulated.
+`npm install`, then `npm test`. The tests run the add-on with WoW AI's real `Map.lua` and, for `#bags` and `#quests`, `WoWAI.lua`, read from the default game folder; set `WOWAI_DIR` to a different `WoWAI` folder if yours is elsewhere. The PathLab tests use the real `Way.lua` (its public interface) from the `Pathlab` folder next to it, or from `PATHLAB_DIR`, and are skipped without it. So is the test of `#quests` with Quest Completist's real quest data, from the `QuestCompletist` folder or `QUESTCOMPLETIST_DIR`. OpenMap, the rest of PathLab and the game itself are simulated.
 
 Tested with WoW AI 0.6.0 and 0.6.1. Written against OpenMap v0.8.19.2 (API version 7) and PathLab 3.4.2 (API version 3).
 

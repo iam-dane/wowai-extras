@@ -1,12 +1,14 @@
 ## Interface: 16001
 ## Title: WoW AI: Extras
-## Notes: For WoW AI: #bags in a message attaches what's in your bags, and with OpenMap its routes and pins show on the seamless world map.
-## Version: 0.6.0
+## Notes: For WoW AI: #bags in a message attaches what's in your bags, #quests which quests you've done, and with OpenMap its routes and pins show on the seamless world map.
+## Version: 0.7.0
 ## Dependencies: WoWAI
-## OptionalDeps: OpenMap, Pathlab
-## SavedVariables: WoWAIOpenMapDB
+## OptionalDeps: OpenMap, Pathlab, QuestCompletist
+## SavedVariables: WoWAIOpenMapDB, WoWAIExtrasDB
 
 Bags.lua
+Quests.lua
+History.lua
 PathLab.lua
 Core.lua
 Commands.lua

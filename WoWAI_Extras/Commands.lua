@@ -3,7 +3,7 @@
 
 local _, ns = ...
 
-local PARTS = { openmap = ns.OpenMapCommand }
+local PARTS = { openmap = ns.OpenMapCommand, quests = ns.HistoryCommand }
 
 local function Print(msg) print("|cff66ccff[WoW AI: Extras]|r " .. msg) end
 
@@ -12,7 +12,8 @@ local function Help()
 	Print("/ai-extras openmap: how routes on OpenMap's map are doing")
 	Print("/ai-extras openmap pathlab on, off: use PathLab for routes, or don't")
 	Print("/ai-extras openmap pathlab full, current: PathLab's ways to all the coming stops, or only to the current one")
-	Print("Bags have no settings: put #bags in a message to WoW AI to attach them.")
+	Print("/ai-extras quests: how many completed quests the agent can look up")
+	Print("To attach bags or quests, put #bags, #quests or #quests:zone in a message to WoW AI.")
 end
 
 SLASH_WOWAIEXTRAS1 = "/ai-extras"
