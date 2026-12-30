@@ -1,7 +1,7 @@
 ## Interface: 16001
-## Title: WoW AI: OpenMap
+## Title: WoW AI: Extras
 ## Notes: Shows WoW AI's map routes and pins on OpenMap's seamless world map.
-## Version: 0.4.0
+## Version: 0.5.0
 ## Dependencies: WoWAI, OpenMap
 ## OptionalDeps: Pathlab
 ## SavedVariables: WoWAIOpenMapDB

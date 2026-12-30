@@ -1,4 +1,4 @@
-# WoW AI: OpenMap
+# WoW AI: Extras
 
 A small add-on for World of Warcraft: Forever that shows [WoW AI](https://github.com/chelinho139/wow-ai)'s map routes and pins on [OpenMap](https://github.com/openmap-world/openmap)'s seamless world map. Neither add-on's files are changed.
 
@@ -33,8 +33,17 @@ WoW AI's navigator arrow still points straight at the stop.
 
 You need WoW AI and OpenMap installed and enabled.
 
-1. Copy the `WoWAI_OpenMap` folder into `World of Warcraft\_forever_\Interface\AddOns`.
+1. Copy the `WoWAI_Extras` folder into `World of Warcraft\_forever_\Interface\AddOns`.
 2. Fully quit and restart the game.
+
+### Upgrading from `WoWAI_OpenMap`
+
+This add-on used to be called `WoWAI_OpenMap`. With the game closed:
+
+1. Delete the old `WoWAI_OpenMap` folder from `AddOns`, or both will load.
+2. To keep your settings, go to `_forever_\WTF\Account\<your account>\SavedVariables` and rename `WoWAI_OpenMap.lua` to `WoWAI_Extras.lua`. Its contents stay the same.
+
+`/aiopenmap` still has the same name.
 
 To remove it, disable or delete the add-on. WoW AI then works as it did before.
 

@@ -31,7 +31,7 @@ local _, ns = ...
 local P = {}
 ns.PathLab = P
 
-local OWNER = "WoW AI: OpenMap"
+local OWNER = "WoW AI: Extras"
 -- (WoW AI keeps its own text to 1400 bytes, and its bridge cuts it at 2000)
 local FOR_AGENT = "Map routes: the PathLab addon finds the way on foot between a route's points by itself. "
 	.. "Give an ordered route only its real stops, where there is something to do or that the player asked for, "
@@ -66,7 +66,7 @@ function P.Safely(fn, ...)
 	local ok, result = pcall(fn, ...)
 	if ok then return result end
 	failed, goalId, goalKey = tostring(result), nil, nil
-	print("|cff66ccff[WoW AI: OpenMap]|r stopped using PathLab after an error; routes are straight lines again. /aiopenmap says more.")
+	print("|cff66ccff[WoW AI: Extras]|r stopped using PathLab after an error; routes are straight lines again. /aiopenmap says more.")
 	geterrorhandler()(result)
 end
 

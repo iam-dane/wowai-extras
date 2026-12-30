@@ -10,9 +10,9 @@ const { lua, lauxlib, lualib, to_luastring, to_jsstring } = require('fengari');
 
 const WOWAI = process.env.WOWAI_DIR || 'C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/WoWAI';
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/^\uFEFF/, '');
-const CORE = read(__dirname, '..', 'WoWAI_OpenMap', 'Core.lua');
+const CORE = read(__dirname, '..', 'WoWAI_Extras', 'Core.lua');
 const MAP = read(WOWAI, 'Map.lua');
-const PATHLAB_LUA = read(__dirname, '..', 'WoWAI_OpenMap', 'PathLab.lua');
+const PATHLAB_LUA = read(__dirname, '..', 'WoWAI_Extras', 'PathLab.lua');
 // PathLab's public interface, as installed. The rest of PathLab is played by pathlab_stub.lua.
 const WAY_FILE = path.join(process.env.PATHLAB_DIR || path.join(WOWAI, '..', 'Pathlab'), 'Way.lua');
 const WAY = fs.existsSync(WAY_FILE) ? read(WAY_FILE) : null;
@@ -46,8 +46,8 @@ function start({ before = '', map = MAP, open = true, pathlab = false } = {}) {
     run(WAY, 'Pathlab');
   }
   if (before) run(before);
-  run(PATHLAB_LUA, 'WoWAI_OpenMap');
-  run(CORE, 'WoWAI_OpenMap');
+  run(PATHLAB_LUA, 'WoWAI_Extras');
+  run(CORE, 'WoWAI_Extras');
   run('STUB.Fire("PLAYER_LOGIN"); STUB.Fire("PLAYER_ENTERING_WORLD"); STUB.RunTimers()');
   run(`WoWAIMap.Sync(${ROUTE})`);
   if (open) run('WorldMapFrame:Show()');

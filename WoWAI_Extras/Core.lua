@@ -1,4 +1,4 @@
--- WoW AI: OpenMap. Draws WoW AI's map layers (routes, pins) on OpenMap's stitched world map.
+-- WoW AI: Extras. Draws WoW AI's map layers (routes, pins) on OpenMap's stitched world map.
 --
 -- This addon replaces WoWAIMap.Refresh (in memory; no file of either addon is touched) and
 -- draws WoW AI's layers on an overlay of its own, above the art, wherever they are on the
@@ -64,7 +64,7 @@ local pathsDrawn         -- PathLab.Paths() when it was drawn
 local drawnAt = 0        -- when that was last drawn in combat
 local callbacks = {}     -- our key for OpenMap's callbacks
 
-local function Print(msg) print("|cff66ccff[WoW AI: OpenMap]|r " .. msg) end
+local function Print(msg) print("|cff66ccff[WoW AI: Extras]|r " .. msg) end
 
 local function Stitched() return OpenMapAPI.IsStitched() and true or false end
 
