@@ -11,6 +11,7 @@ const { lua, lauxlib, lualib, to_luastring, to_jsstring } = require('fengari');
 const WOWAI = process.env.WOWAI_DIR || 'C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/WoWAI';
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/^\uFEFF/, '');
 const CORE = read(__dirname, '..', 'WoWAI_Extras', 'Core.lua');
+const COMMANDS = read(__dirname, '..', 'WoWAI_Extras', 'Commands.lua');
 const MAP = read(WOWAI, 'Map.lua');
 const PATHLAB_LUA = read(__dirname, '..', 'WoWAI_Extras', 'PathLab.lua');
 // PathLab's public interface, as installed. The rest of PathLab is played by pathlab_stub.lua.
@@ -48,6 +49,7 @@ function start({ before = '', map = MAP, open = true, pathlab = false } = {}) {
   if (before) run(before);
   run(PATHLAB_LUA, 'WoWAI_Extras');
   run(CORE, 'WoWAI_Extras');
+  run(COMMANDS, 'WoWAI_Extras');
   run('STUB.Fire("PLAYER_LOGIN"); STUB.Fire("PLAYER_ENTERING_WORLD"); STUB.RunTimers()');
   run(`WoWAIMap.Sync(${ROUTE})`);
   if (open) run('WorldMapFrame:Show()');
@@ -59,6 +61,7 @@ const noErrors = (vm) => assert.equal(vm.get('table.concat(STUB.errors, "|")'), 
 test('Core.lua is valid Lua 5.1, the game\'s version', () => {
   luaparse.parse(CORE, { luaVersion: '5.1' });
   luaparse.parse(PATHLAB_LUA, { luaVersion: '5.1' });
+  luaparse.parse(COMMANDS, { luaVersion: '5.1' });
 });
 
 test('a route across zones is drawn whole, above OpenMap\'s art, and WoW AI\'s own is hidden', () => {
@@ -149,8 +152,8 @@ test('takes over from a WoW AI that draws above OpenMap\'s art itself (0.6.1 on)
   mine('opened');
   vm.run('WorldMapFrame:OnMapChanged()');
   mine('its own hook drew again');
-  vm.run('SlashCmdList.WOWAIOPENMAP("")');
-  assert.match(vm.get('STUB.prints[#STUB.prints - 2]'), /on\. OpenMap's map in use: yes/);
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
+  assert.match(vm.get('STUB.prints[#STUB.prints - 2]'), /OpenMap: on\. Its map in use: yes/);
   vm.run(FIGHT);
   assert.equal(vm.get('Pins(3)'), '600,160,1 -1400,160,2 0,-260,3');
   vm.run('STUB.Fight(false)');
@@ -177,7 +180,7 @@ test('without OpenMap WoW AI draws its routes itself, PathLab is left alone, and
     assert.equal(vm.get('WoWAI.GameContext == CONTEXT'), 'true');
     assert.equal(vm.get('GOAL_SET'), 'nil');
     assert.doesNotMatch(vm.get('table.concat(STUB.prints, "|")'), /Extras/);
-    vm.run('SlashCmdList.WOWAIOPENMAP("")');
+    vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
     assert.match(vm.get('STUB.prints[#STUB.prints]'), /off: OpenMap isn't installed or enabled/);
     noErrors(vm);
   }
@@ -191,15 +194,33 @@ test('an error while drawing is reported once and gives the map back to WoW AI',
   assert.equal(vm.get('Overlay(1).shown'), 'true');
 });
 
-test('/aiopenmap says how things are, on and off', () => {
+test('/ai-extras openmap says how things are, on and off', () => {
   const vm = start();
-  vm.run('SlashCmdList.WOWAIOPENMAP("")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
   assert.match(vm.get('STUB.prints[#STUB.prints - 1]'), /3 pin\(s\), 2 line\(s\)\. Levels: art 2083, ours 2085, WoW AI's (2000|2085)/);
   assert.match(vm.get('STUB.prints[#STUB.prints]'), /in combat: 0 pin/);
 });
 
 // The map at scale 2, scrolled to (.4, .6) of Loch Modan: OpenMap's GetView says .24, .36 at zoom 25.
 const FIGHT = 'STUB.scale = 2; STUB.Frame(); STUB.Fight(true)';
+
+test('/ai-extras lists the commands, also after one it does not know; /aiopenmap is gone', () => {
+  const vm = start();
+  assert.equal(vm.get('SLASH_WOWAIEXTRAS1'), '/ai-extras');
+  assert.equal(vm.get('SlashCmdList.WOWAIOPENMAP'), 'nil');
+  const say = (msg) => {
+    vm.run(`STUB.prints = {}; SlashCmdList.WOWAIEXTRAS("${msg}")`);
+    return vm.get('table.concat(STUB.prints, "|")');
+  };
+  for (const msg of ['', '  ']) assert.match(say(msg), /^[^|]*\|[^|]*\|r commands:/);
+  for (const [msg, what] of [['Nope', 'nope'], ['openmap pathlab', 'openmap pathlab'], ['openmap pathlab maybe', 'openmap pathlab maybe']]) {
+    const out = say(msg);
+    assert.ok(out.includes(`there is no "${what}".`) && out.includes('commands:'), out);
+  }
+  const status = say(' OpenMap ');
+  assert.ok(status.includes('OpenMap: on.') && !status.includes('commands:'), status);
+  noErrors(vm);
+});
 
 test('in combat the route moves to a layer over OpenMap\'s own view, at the same place on screen', () => {
   const vm = start();
@@ -256,7 +277,7 @@ test('an error in combat gives up only the combat layer', () => {
   assert.equal(vm.get('#STUB.errors'), '1');
   vm.run('STUB.Fight(false)');
   assert.equal(ours(vm), '500,350,1 -500,350,2 200,140,3');
-  vm.run('SlashCmdList.WOWAIOPENMAP("")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
   assert.match(vm.get('STUB.prints[#STUB.prints]'), /in combat: .*boom/);
 });
 
@@ -328,7 +349,7 @@ withPathLab('a destination of the player\'s is left alone until they pick a stop
       assert.equal(goal(vm), left);
       vm.run('WoWAIMap.Step(1, true); PATHLAB.Tick()'); // the navigator moving on is no choice
       assert.equal(goal(vm), left);
-      vm.run('SlashCmdList.WOWAIOPENMAP("")');
+      vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
       assert.match(lastLine(vm), /leaving PathLab's destination to you/);
       assert.equal(vm.get('WoWAIOpenMapDB.yielded'), 'true'); // kept over a reload
       vm.run(`${pick}; PATHLAB.Tick()`);
@@ -351,13 +372,13 @@ withPathLab('left alone over a reload too; a new route is a choice', () => {
 
 withPathLab('can be switched off and on', () => {
   const vm = start({ pathlab: true });
-  vm.run('WoWAIMap.Navigate("walk", 2); PATHLAB.Found(); SlashCmdList.WOWAIOPENMAP("pathlab off"); PATHLAB.Tick()');
+  vm.run('WoWAIMap.Navigate("walk", 2); PATHLAB.Found(); SlashCmdList.WOWAIEXTRAS("openmap pathlab off"); PATHLAB.Tick()');
   assert.equal(goal(vm), 'none');
   assert.equal(vm.get('Lines(2) .. "," .. Dots(2)'), '2,0'); // solid again
   assert.match(lastLine(vm), /switched off/);
   vm.run('WoWAIMap.Navigate("walk", 1)');
   assert.equal(goal(vm), 'none');
-  vm.run('SlashCmdList.WOWAIOPENMAP("pathlab on")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap pathlab on")');
   assert.equal(goal(vm), 'Thelsamar@-500,-500 held');
   assert.equal(vm.get('Lines(2) .. "," .. Dots(2)'), '0,173');
   noErrors(vm);
@@ -366,13 +387,13 @@ withPathLab('can be switched off and on', () => {
 withPathLab('refusing a stop, missing functions and errors leave the straight lines', () => {
   let vm = start({ pathlab: true, before: 'PATHLAB.refuses = true' });
   assert.equal(vm.get('Dots(2)'), '173');
-  vm.run('SlashCmdList.WOWAIOPENMAP("")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
   assert.match(lastLine(vm), /can't find ways to this stop/);
   noErrors(vm);
 
   vm = start({ pathlab: true, before: 'PathlabAPI.GetRoute = nil' });
   assert.equal(vm.get('Lines(2)'), '2');
-  vm.run('SlashCmdList.WOWAIOPENMAP("")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
   assert.match(lastLine(vm), /no GetRoute/);
   noErrors(vm);
 
@@ -395,9 +416,9 @@ withPathLab('the agent is told to give only real stops, but only while PathLab i
   const vm = start({ pathlab: true, before: CONTEXT });
   assert.match(vm.get('WoWAI.GameContext()'), /^Game: Forever\nMap routes: the PathLab addon .* only trace the way\.$/);
   assert.equal(vm.get('#WoWAI.GameContext() < 600'), 'true'); // 1400 of WoW AI's own and this must stay under 2000
-  vm.run('SlashCmdList.WOWAIOPENMAP("pathlab off")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap pathlab off")');
   assert.equal(vm.get('WoWAI.GameContext()'), 'Game: Forever');
-  vm.run('SlashCmdList.WOWAIOPENMAP("pathlab on"); PathlabOptions = { enabled = false }');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap pathlab on"); PathlabOptions = { enabled = false }');
   assert.equal(vm.get('WoWAI.GameContext()'), 'Game: Forever');
   vm.run('PathlabOptions.enabled = true; CTX = ""'); // WoW AI's context setting off: nothing is sent
   assert.equal(vm.get('WoWAI.GameContext()'), '');
@@ -408,7 +429,7 @@ withPathLab('switched off in its own options it is as if not installed, and is g
     const vm = start({ pathlab: true });
     vm.run(`PathlabOptions = { enabled = false }; ${clears}WoWAIMap.Refresh()`);
     assert.equal(vm.get('Lines(2) .. "," .. Dots(2)'), '2,0');
-    vm.run('SlashCmdList.WOWAIOPENMAP("")');
+    vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
     assert.match(lastLine(vm), /switched off in its own options/);
     vm.run('PathlabOptions.enabled = true; WoWAIMap.Refresh()');
     assert.equal(goal(vm), 'Thelsamar@-500,-500 held');
@@ -417,8 +438,8 @@ withPathLab('switched off in its own options it is as if not installed, and is g
   }
 });
 
-const FULL = 'SlashCmdList.WOWAIOPENMAP("pathlab full")';
-const CURRENT = 'SlashCmdList.WOWAIOPENMAP("pathlab current")';
+const FULL = 'SlashCmdList.WOWAIEXTRAS("openmap pathlab full")';
+const CURRENT = 'SlashCmdList.WOWAIEXTRAS("openmap pathlab current")';
 // Does a shown line on the map start or end within 3 px of x, y? Or, with a color, one of that color?
 const cornerAt = (vm, x, y) => {
   vm.run(`FOUND = false; for _, r in ipairs(Overlay(2).regions) do if r.kind == "Line" and r.shown then
@@ -440,7 +461,7 @@ withPathLab('later stops: its ways one by one unless "current" is chosen, then s
   assert.equal(vm.get('Dots(2)'), '0');
   assert.equal(vm.get('HID'), '0'); // no pin lost a click or a tooltip to it
   assert.equal(ours(vm), '500,350,1 -500,350,2 200,140,3');
-  vm.run('SlashCmdList.WOWAIOPENMAP("")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
   assert.match(vm.get('STUB.prints[#STUB.prints - 1]'), /Later stops: .*2 found, 0 without one, 0 to search/);
   vm.run(CURRENT);
   assert.equal(vm.get('Lines(2) .. "," .. Dots(2)'), '0,173');
@@ -547,7 +568,7 @@ withPathLab('later stops: a flight follows PathLab\'s flight lines, over the poi
   vm.run('LOW = 0; for _, r in ipairs(Overlay(2).regions) do if r.kind == "Line" and r.shown and r.to[1] < 750 then LOW = math.max(LOW, -r.to[2]) end end');
   assert.equal(vm.get('LOW > 380'), 'true');
   assert.equal(vm.get('Dashes(2) > 80'), 'true'); // straight, 1360 px would take 80
-  vm.run('SlashCmdList.WOWAIOPENMAP("")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
   assert.match(vm.get('STUB.prints[#STUB.prints - 1]'), /2 found, 0 without one, 0 to search/);
 
   vm = fly('PathlabSaved.nodes[0][4] = nil'); // 4 not learned: straight there, for which there is no line
@@ -557,7 +578,7 @@ withPathLab('later stops: a flight follows PathLab\'s flight lines, over the poi
   for (const gone of ['PathlabSaved.nodes[0][2] = nil', 'PathlabSaved = nil', 'PathlabRides = nil', 'PathlabRides[0].nodes = { "changed" }']) {
     vm = fly(gone);
     assert.equal(vm.get(`Lines(2) + Dashes(2) == 0 and ${STRAIGHT} and Dots(2, "waiting") == 0`), 'true', gone); // there is nothing to wait for
-    vm.run('SlashCmdList.WOWAIOPENMAP("")');
+    vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
     assert.match(vm.get('STUB.prints[#STUB.prints - 1]'), /0 found, 2 without one, 0 to search/);
   }
   vm = fly();
@@ -585,7 +606,7 @@ test('without PathLab nothing changes: solid lines, and the agent told nothing o
   const vm = start({ before: `${CONTEXT}; WAS = WoWAI.GameContext` });
   assert.equal(vm.get('Lines(2) .. "," .. Dots(2)'), '2,0');
   assert.equal(vm.get('WoWAI.GameContext == WAS'), 'true');
-  vm.run('SlashCmdList.WOWAIOPENMAP("")');
+  vm.run('SlashCmdList.WOWAIEXTRAS("openmap")');
   assert.match(lastLine(vm), /^.*in combat:/);
   assert.equal(vm.get('tostring(WoWAIOpenMapDB)'), 'nil');
   noErrors(vm);

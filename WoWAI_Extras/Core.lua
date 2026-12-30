@@ -475,10 +475,10 @@ local function Safely(fn)
 	if current == onView then
 		viewError = tostring(err)
 		Use(onMap) -- (unseen until combat ends, and drawn again then)
-		Print("can't show routes in combat after an error. /aiopenmap says more.")
+		Print("can't show routes in combat after an error. /ai-extras openmap says more.")
 	else
 		TurnOff("an error: " .. tostring(err))
-		Print("stopped after an error; WoW AI draws its own map again. /aiopenmap says more.")
+		Print("stopped after an error; WoW AI draws its own map again. /ai-extras openmap says more.")
 	end
 	geterrorhandler()(err)
 end
@@ -533,7 +533,7 @@ local function WayChanged()
 end
 
 ---------------------------------------------------------------------------
--- Setup and /aiopenmap
+-- Setup and /ai-extras openmap
 ---------------------------------------------------------------------------
 
 -- What's missing for this addon to work, or nil.
@@ -575,14 +575,14 @@ local function Setup()
 	Changed()
 end
 
-SLASH_WOWAIOPENMAP1 = "/aiopenmap"
-SlashCmdList["WOWAIOPENMAP"] = function(msg)
-	local switch = (msg or ""):lower():match("^%s*pathlab%s+(%a+)%s*$")
+-- /ai-extras openmap <msg> (Commands.lua), in lower case. False if there is no such setting.
+function ns.OpenMapCommand(msg)
+	local switch = msg:match("^pathlab%s+(%a+)$")
 	if switch == "on" or switch == "off" then
 		if state == "on" and PathLab.Switch(switch == "on") then
 			Print("PathLab: " .. PathLab.Status())
 		else
-			Print("PathLab can't be used now. /aiopenmap says more.")
+			Print("PathLab can't be used now. /ai-extras openmap says more.")
 		end
 		return
 	end
@@ -592,15 +592,16 @@ SlashCmdList["WOWAIOPENMAP"] = function(msg)
 				or "PathLab's way is shown to the current stop only.")
 			if not PathLab.InUse() then Print("PathLab: " .. PathLab.Status()) end
 		else
-			Print("PathLab can't be used for that now. /aiopenmap says more.")
+			Print("PathLab can't be used for that now. /ai-extras openmap says more.")
 		end
 		return
 	end
+	if msg ~= "" then return false end
 	if state ~= "on" then
-		Print(state .. (reason and (": " .. reason) or ""))
+		Print("OpenMap: " .. state .. (reason and (": " .. reason) or ""))
 		return
 	end
-	Print(string.format("on. OpenMap's map in use: %s, map %s, scale %.2f",
+	Print(string.format("OpenMap: on. Its map in use: %s, map %s, scale %.2f",
 		Stitched() and "yes" or "no", tostring(WorldMapFrame:GetMapID()), CanvasScale()))
 	Print(string.format("on the map: %d pin(s), %d line(s). Levels: art %s, ours %s, WoW AI's %s", onMap.pinCount, onMap.lineCount + #onMap.trails,
 		tostring(OpenMapAPI.ArtTopLevel()), onMap.frame:GetFrameLevel(), theirs and theirs:GetFrameLevel() or "not found"))

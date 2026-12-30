@@ -5,7 +5,7 @@ A small add-on for World of Warcraft: Forever that adds to [WoW AI](https://gith
 - **Bags:** put `#bags` in a message to attach what's in your bags.
 - **Map:** with [OpenMap](https://github.com/openmap-world/openmap), WoW AI's routes and pins show on its seamless world map.
 
-No other add-on's files are changed.
+No other add-on's files are changed. `/ai-extras` lists its commands.
 
 ## Bags
 
@@ -34,15 +34,15 @@ If the PathLab add-on is installed as well as OpenMap, it finds the way on foot 
 - PathLab draws the way on the map and the minimap, by its own settings. In combat this add-on draws it on OpenMap's map.
 - When the navigator moves on to the next stop, so does PathLab.
 - You choose how the legs between the other stops are drawn:
-  - `/aiopenmap pathlab full` (the default): along PathLab's ways too, for up to 10 legs after the current stop.
+  - `/ai-extras openmap pathlab full` (the default): along PathLab's ways too, for up to 10 legs after the current stop.
     - Dark solid line: a way on foot.
     - Dashes: a flight, along the path it flies. A leg is a flight when WoW AI marks both ends as flight points.
     - Grey dots, straight, with a slight pulse: PathLab is still to search this leg. It searches one leg at a time while the map is open, and not in combat.
     - Grey dots, no pulse: there is no way to show. PathLab found none on foot, the leg goes to another continent or isn't one of the next 10, or it is a flight PathLab doesn't have or between flight points it doesn't know your character has learned.
-  - `/aiopenmap pathlab current`: straight dotted lines, in the colors of the stops.
+  - `/ai-extras openmap pathlab current`: straight dotted lines, in the colors of the stops.
 - While PathLab is in use, the agent is told that a route only needs its real stops (one line, added to the game details WoW AI sends; `/wow-ai context` shows it). Without PathLab it isn't told, and marks as many points as before.
 - If you set another destination in PathLab, or clear it there, it is left alone until you pick a WoW AI stop or get a new route.
-- `/aiopenmap pathlab off` stops using PathLab for routes; `/aiopenmap pathlab on` starts again.
+- `/ai-extras openmap pathlab off` stops using PathLab for routes; `/ai-extras openmap pathlab on` starts again.
 
 WoW AI's navigator arrow still points straight at the stop.
 
@@ -60,13 +60,13 @@ This add-on used to be called `WoWAI_OpenMap`. With the game closed:
 1. Delete the old `WoWAI_OpenMap` folder from `AddOns`, or both will load.
 2. To keep your settings, go to `_forever_\WTF\Account\<your account>\SavedVariables` and rename `WoWAI_OpenMap.lua` to `WoWAI_Extras.lua`. Its contents stay the same.
 
-`/aiopenmap` still has the same name.
+The command is now `/ai-extras openmap` instead of `/aiopenmap`.
 
 To remove it, disable or delete the add-on. WoW AI then works as it did before.
 
 ## If routes don't show
 
-Open the map, then type `/aiopenmap`. It says whether the add-on is on, what it last drew, and why it is off if it is. It turns itself off if:
+Open the map, then type `/ai-extras openmap`. It says whether the add-on is on, what it last drew, and why it is off if it is. It turns itself off if:
 
 - an update to either add-on changes something it needs
 - drawing fails with an error (if that happens in combat, only drawing in combat is turned off)

@@ -5,7 +5,7 @@
 -- at that stop. Core.lua leaves out the straight line PathLab's replaces, and draws PathLab's route
 -- in combat, where OpenMap hides the map it is on.
 --
--- Unless "/aiopenmap pathlab current" is chosen, it is also asked for the ways between the stops after that one, for
+-- Unless "/ai-extras openmap pathlab current" is chosen, it is also asked for the ways between the stops after that one, for
 -- Core.lua to draw in place of the straight dotted lines: one search at a time, the nearest first,
 -- while the map is open. What it finds is kept until the next reload. That search is on foot only; a
 -- leg from one flight master to another is put together here from PathLab's flight lines.
@@ -66,7 +66,7 @@ function P.Safely(fn, ...)
 	local ok, result = pcall(fn, ...)
 	if ok then return result end
 	failed, goalId, goalKey = tostring(result), nil, nil
-	print("|cff66ccff[WoW AI: Extras]|r stopped using PathLab after an error; routes are straight lines again. /aiopenmap says more.")
+	print("|cff66ccff[WoW AI: Extras]|r stopped using PathLab after an error; routes are straight lines again. /ai-extras openmap says more.")
 	geterrorhandler()(result)
 end
 
@@ -373,25 +373,25 @@ function P.SwitchFull(on)
 	return true
 end
 
--- The later stops, for /aiopenmap; nil when PathLab isn't in use.
+-- The later stops, for /ai-extras openmap; nil when PathLab isn't in use.
 function P.LaterStatus()
 	if not Active() then return end
-	if not Full() then return "straight lines. /aiopenmap pathlab full shows PathLab's ways there too" end
+	if not Full() then return "straight lines. /ai-extras openmap pathlab full shows PathLab's ways there too" end
 	local found, none, waiting = 0, 0, 0
 	for _, leg in ipairs(LegsAhead()) do
 		local path = paths[Key(leg[1], leg[2])]
 		if path then found = found + 1 elseif path == false or leg.flight then none = none + 1 else waiting = waiting + 1 end
 	end
-	return string.format("PathLab's ways: %d found, %d without one, %d to search. /aiopenmap pathlab current shows only the current one",
+	return string.format("PathLab's ways: %d found, %d without one, %d to search. /ai-extras openmap pathlab current shows only the current one",
 		found, none, waiting)
 end
 
--- For /aiopenmap; nil without PathLab.
+-- For /ai-extras openmap; nil without PathLab.
 function P.Status()
 	if missing then return "not used: " .. missing end
 	if not ready then return end
 	if failed then return "not used after an error: " .. failed end
-	if db.pathlab == false then return "switched off. /aiopenmap pathlab on uses it again" end
+	if db.pathlab == false then return "switched off. /ai-extras openmap pathlab on uses it again" end
 	if IsOff("enabled") then return "not used: PathLab is switched off in its own options" end
 	if not Stop() then return "on, no stop to go to" end
 	if db.yielded then return "on, but leaving PathLab's destination to you. Click a WoW AI stop to use it for the route again" end
