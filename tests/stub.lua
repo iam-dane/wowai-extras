@@ -3,7 +3,7 @@ STUB = { events = {}, timers = {}, prints = {}, errors = {}, combat = false, map
 local M = {}
 local meta = { __index = M }
 local noop = function() end
-for _, n in ipairs({ "SetTexture", "SetVertexColor", "SetTextColor", "RegisterForClicks", "SetColorTexture",
+for _, n in ipairs({ "SetTexture", "SetTextColor", "RegisterForClicks",
 	"SetOwner", "AddLine", "SetBackdrop", "SetBackdropColor", "SetMovable", "EnableMouse", "RegisterForDrag",
 	"SetJustifyH", "SetWordWrap", "SetRotation", "SetAllPoints", "SetClipsChildren" }) do M[n] = noop end
 local function New(kind, parent)
@@ -19,6 +19,8 @@ end
 local function Region(kind) return function(self) local r = New(kind, self); table.insert(self.regions, r); return r end end
 M.CreateTexture, M.CreateFontString, M.CreateLine = Region("Texture"), Region("FontString"), Region("Line")
 function M:GetChildren() return (table.unpack or unpack)(self.children) end
+function M:SetVertexColor(...) self.color = { ... } end
+M.SetColorTexture = M.SetVertexColor
 function M:SetSize(w, h) self.w, self.h = w, h end
 function M:GetWidth() return self.kind == "Frame" and self.parent and self.w == 0 and self.parent:GetWidth() or self.w end
 function M:GetHeight() return self.kind == "Frame" and self.parent and self.h == 0 and self.parent:GetHeight() or self.h end
@@ -59,10 +61,14 @@ function M:SetScript(n, fn) self.scripts[n] = fn end
 function M:GetScript(n) return self.scripts[n] end
 function M:HookScript(n, fn) self.hooks[n] = self.hooks[n] or {}; table.insert(self.hooks[n], fn) end
 function M:RegisterEvent(e) STUB.events[e] = STUB.events[e] or {}; table.insert(STUB.events[e], self) end
-function STUB.Fire(e, ...) for _, f in ipairs(STUB.events[e] or {}) do f.scripts.OnEvent(f, e, ...) end end
+function M:UnregisterAllEvents() for _, l in pairs(STUB.events) do for i = #l, 1, -1 do if l[i] == self then table.remove(l, i) end end end end
+function STUB.Fire(e, ...) for _, f in ipairs({ (table.unpack or unpack)(STUB.events[e] or {}) }) do f.scripts.OnEvent(f, e, ...) end end
 function STUB.RunTimers() local t = STUB.timers; STUB.timers = {}; for _, fn in ipairs(t) do fn() end end
 C_Timer = { After = function(_, fn) table.insert(STUB.timers, fn) end }
 function hooksecurefunc(t, n, fn) local o = t[n]; t[n] = function(...) o(...); fn(...) end end
+STUB.time = 100
+function GetTime() return STUB.time end
+function CreateVector2D(x, y) return { x = x, y = y, GetXY = function(self) return self.x, self.y end } end
 function InCombatLockdown() return STUB.combat end
 function geterrorhandler() return function(e) table.insert(STUB.errors, tostring(e)) end end
 function print(m) table.insert(STUB.prints, m) end
@@ -75,6 +81,8 @@ C_Map = {
 	GetBestMapForUnit = function() return 1432 end,
 	GetPlayerMapPosition = function() end,
 	GetMapRectOnMap = function() end,
+	-- Both maps are 1000 yards a side, on continent 0, side by side as below.
+	GetWorldPosFromMapPos = function(m, p) return 0, CreateVector2D(-p.y * 1000, ((m == 1426 and 1 or 0) - p.x) * 1000) end,
 	GetMapArtLayers = function() return { { layerWidth = 1000, layerHeight = 700 } } end,
 }
 WorldMapFrame = New("Frame")
@@ -100,6 +108,10 @@ OpenMapAPI = {
 	ArtTopLevel = function() return OM.top end,
 	WorldFromMap = function(m, x, y) local r = RECTS[m]; if r then return r[1] + x * (r[2] - r[1]), r[3] + y * (r[4] - r[3]) end end,
 	MapFromWorld = function(m, u, v) local r = RECTS[m]; if r then return (u - r[1]) / (r[2] - r[1]), (v - r[3]) / (r[4] - r[3]) end end,
+	CanvasFromWorldPos = function(_, x, y)
+		local r = RECTS[STUB.map]
+		return (0.2 - y / 10000 - r[1]) / (r[2] - r[1]), (0.3 - x / 10000 - r[3]) / (r[4] - r[3])
+	end,
 	GetView = function() if OM.stitched then return OM.u, OM.v, OM.zoom end end,
 	Showing = function() return OM.showing or "stitched" end,
 	RegisterCallback = function(_, e, fn) OM.cb[e] = fn end,
@@ -134,8 +146,23 @@ function Pins(which)
 	end
 	return table.concat(out, " ")
 end
+-- Dots: all, or only those that pulse ("waiting"). Their frame is the overlay's first child.
+function Dots(which, kind)
+	local n, o = 0, Overlay(which)
+	for _, f in ipairs({ o.children[1], kind ~= "waiting" and o or nil }) do
+		for _, r in ipairs(f.regions) do if r.kind == "Texture" and r.shown then n = n + 1 end end
+	end
+	return n
+end
+-- A flight's dashes, told from other lines by their alpha.
+local function IsDash(r) return r.color[4] == 0.85 end
+function Dashes(which)
+	local n = 0
+	for _, r in ipairs(Overlay(which).regions) do if r.kind == "Line" and r.shown and IsDash(r) then n = n + 1 end end
+	return n
+end
 function Lines(which)
 	local n = 0
-	for _, r in ipairs(Overlay(which).regions) do if r.kind == "Line" and r.shown then n = n + 1 end end
+	for _, r in ipairs(Overlay(which).regions) do if r.kind == "Line" and r.shown and not IsDash(r) then n = n + 1 end end
 	return n
 end
